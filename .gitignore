@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Local environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Downloaded course files, embeddings, and generated eval output
+data/cache/
+data/index/
+eval/results/
+
+# Course writeup stays local
+writeup/

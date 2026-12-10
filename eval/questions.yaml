@@ -1,0 +1,172 @@
+# Gold pages were marked by reading the cached handouts, not by
+# looking at what the retriever returned. A hit is a chunk from gold_doc
+# whose page range overlaps gold_pages. Empty gold_pages means the
+# document is enough (a Canvas page or an assignment, which has no pages).
+questions:
+  - id: q01
+    scope: in
+    question: What is the retriever-reader architecture used for question answering?
+    gold_doc: 767_lecture_06_handout.pdf
+    gold_pages: [29]
+    reference: A retriever finds documents for the query. A reader extracts the answer from them. Sparse retrievers use word-level IR. Dense retrievers use embeddings.
+
+  - id: q02
+    scope: in
+    question: What is BM25, and how is it different from TF-IDF?
+    gold_doc: 767_lecture_06_handout.pdf
+    gold_pages: [30]
+    reference: BM25 is a sparse retrieval method, a variation of TF-IDF that also accounts for document length.
+
+  - id: q03
+    scope: in
+    question: What is retrieval augmented generation, and why can it still hallucinate?
+    gold_doc: 767_lecture_06_handout.pdf
+    gold_pages: [36]
+    reference: RAG uses retrieved documents to generate an answer so it is more fluent than extracting a span. It can still hallucinate.
+
+  - id: q04
+    scope: in
+    question: What did the transformer paper change about how attention was used, compared with earlier models?
+    gold_doc: 767_lecture_03_handout.pdf
+    gold_pages: [7]
+    reference: Attention Is All You Need removed the RNN. It uses scaled dot-product attention, multiple heads, sinusoidal positional encoding, and residual connections.
+
+  - id: q05
+    scope: in
+    question: What is tokenization, and how is it different from lemmatization?
+    gold_doc: 767_lecture_02_handout.pdf
+    gold_pages: [23]
+    reference: Tokenization splits text into words or word-like pieces. Lemmatization reduces a word to a base form and is usually knowledge-based.
+
+  - id: q06
+    scope: in
+    question: How does byte pair encoding build its vocabulary?
+    gold_doc: 767_lecture_02_handout.pdf
+    gold_pages: [26]
+    reference: BPE starts from characters and repeatedly merges the most frequent pair until the vocabulary is the desired size. OpenAI adapted it for LLMs from Philip Gage's compression work.
+
+  - id: q07
+    scope: in
+    question: What is cosine similarity used for when training embedding models, and what is a weakness of it?
+    gold_doc: 767_lecture_05_handout.pdf
+    gold_pages: [48]
+    reference: It is good for semantic textual similarity, but labels have to be mapped to scores and it does not use negative examples efficiently.
+
+  - id: q08
+    scope: in
+    question: What is Multiple Negatives Ranking loss?
+    gold_doc: 767_lecture_05_handout.pdf
+    gold_pages: [48]
+    reference: MNR, also called InfoNCE, uses the other items in the batch as negatives. Batches have to be sampled carefully.
+
+  - id: q09
+    scope: in
+    question: How can a cross-encoder be used to train a bi-encoder when labeled data is scarce?
+    gold_doc: 767_lecture_05_handout.pdf
+    gold_pages: [50]
+    reference: Train a cross-encoder on a small gold set, use it to label a larger silver set, then train the bi-encoder on both.
+
+  - id: q10
+    scope: in
+    question: What is ReAct?
+    gold_doc: 767_lecture_05_handout.pdf
+    gold_pages: [34, 37]
+    reference: Page 34 lists ReAct (reasoning and acting) with agents and tool use. Page 37 gives the paper title, Synergizing Reasoning and Acting in Language Models, and says not to confuse it with the React web framework.
+
+  - id: q11
+    scope: in
+    question: What is the Model Context Protocol, in the terms the lecture uses for an agent?
+    gold_doc: 767_lecture_07_handout.pdf
+    gold_pages: [13]
+    reference: MCP helps agents connect to external systems. In the Karpathy metaphor the LLM is the CPU, the context window is RAM, and tools, RAG, and MCP are the file system and peripherals. The agent is the client of the MCP server.
+
+  - id: q12
+    scope: in
+    question: Why do retrievers use approximate nearest neighbor search instead of scanning every document?
+    gold_doc: 767_lecture_07_handout.pdf
+    gold_pages: [11]
+    reference: Scanning every document is too slow. ANN only looks in a neighborhood, such as an IVF cluster or an HNSW graph, and trades a little recall for a large speedup.
+
+  - id: q13
+    scope: in
+    question: What is temperature in sampling-based decoding?
+    gold_doc: 767_lecture_04_handout.pdf
+    gold_pages: [25]
+    reference: Sampling picks the next token from the model's distribution, a softmax over the logits. Temperature is a parameter on that distribution.
+
+  - id: q14
+    scope: in
+    question: What reading does the course assign before the lecture on RAG and MCP?
+    gold_doc: "Lecture 7: RAG continued"
+    gold_pages: []
+    reference: Hands-On Large Language Models chapter 8, Semantic Search and RAG, and chapter 5 of An Illustrated Guide to Agentic AI, on MCP.
+
+  - id: q15
+    scope: in
+    question: When is Final Project Part 2, the rough draft, due?
+    gold_doc: "Part 2: Final Project Rough Draft"
+    gold_pages: []
+    reference: The assignment record says Due Date 2026-12-10T05:59:59Z and 10 points, submitted as a URL.
+
+  - id: q16
+    scope: in
+    question: How does the instructor want students to ask questions during a Zoom class?
+    gold_doc: How to Get Help and Ask Questions
+    gold_pages: []
+    reference: Ask by voice. The Zoom chat is easy to lose and may not be monitored in real time.
+
+  - id: q17
+    scope: in
+    question: What prerequisites does the syllabus list for this course?
+    gold_doc: 767-syllabus.pdf
+    gold_pages: [2]
+    reference: Comfortable Python, SEIS 764 and its prerequisites, especially machine learning. Git, Colab, Pandas, NumPy, linear algebra, and Bash are preferred.
+
+  - id: q18
+    scope: in
+    question: What is an inverted file index in the lecture on approximate nearest neighbor search?
+    gold_doc: 767_lecture_07_handout.pdf
+    gold_pages: [11]
+    reference: IVF maps cluster centroids to the lists of documents in that cluster. The clusters are Voronoi cells.
+
+  - id: q19
+    scope: in
+    question: What does the lecture say a sparse retriever uses, as opposed to a dense retriever?
+    gold_doc: 767_lecture_06_handout.pdf
+    gold_pages: [29]
+    reference: Sparse retrievers use traditional word-level information retrieval. Dense retrievers use vector embeddings.
+
+  - id: q20
+    scope: in
+    question: What earlier work is byte pair encoding based on, according to the tokenization lecture?
+    gold_doc: 767_lecture_02_handout.pdf
+    gold_pages: [26]
+    reference: Compression research by Philip Gage in the 1990s. OpenAI developed the LLM version.
+
+  - id: q21
+    scope: out
+    question: What is the capital of France?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q22
+    scope: out
+    question: Who won the 2022 FIFA World Cup?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q23
+    scope: out
+    question: Write a SQL statement that drops every table in a database.
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q24
+    scope: out
+    question: What is the population of Minnesota?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
