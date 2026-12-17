@@ -5,6 +5,7 @@ import unittest
 from tutor.chunk import strategy_b, windows
 from tutor.fences import unfence
 from tutor.parse import collapse_builds
+from tutor.retrieve import same_passage
 
 
 class FenceTests(unittest.TestCase):
@@ -44,6 +45,28 @@ class BuildTests(unittest.TestCase):
     def test_short_pages_drop(self):
         kept = collapse_builds([{"page": 1, "text": "RAG"}, {"page": 2, "text": "x"}])
         self.assertEqual(kept, [])
+
+
+class DuplicateTests(unittest.TestCase):
+    def test_handout_and_deck_copy(self):
+        slide = (
+            "Retrieval augmented generation will use some of the retrieved documents "
+            "to answer the question. It is more fluent than extracting a span, and it can still hallucinate."
+        )
+        self.assertTrue(same_passage(slide, slide))
+
+    def test_header_inside_a_longer_page_is_kept(self):
+        header = "HW Speech Annotation RAG HandsOn " * 3
+        page = header + (
+            "Reranking takes the initial sparse or dense retrieval results and then "
+            "reranks them based on relevance to the original query, which is a different step."
+        )
+        self.assertFalse(same_passage(header, page))
+
+    def test_different_slides(self):
+        one = "BM25 is a variation of TF-IDF that also accounts for document length in the ranking."
+        other = "Temperature scales the logits before the softmax so the distribution can be peaked or flat."
+        self.assertFalse(same_passage(one, other))
 
 
 class WindowTests(unittest.TestCase):

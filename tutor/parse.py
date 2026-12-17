@@ -159,7 +159,8 @@ def load_manifest() -> list[dict]:
 
 def passages_for(row: dict) -> list[dict]:
     """Records for one manifest row, with doc, module, and url filled in."""
-    path = CACHE_DIR / row["path"]
+    raw = Path(row["path"])
+    path = raw if raw.is_absolute() else CACHE_DIR / raw
     if not path.exists():
         return []
     parser = _PARSERS.get(path.suffix.lower(), text_records)

@@ -17,5 +17,9 @@ data/cache/
 data/index/
 eval/results/
 
+# Front end dependencies and build output
+web/node_modules/
+web/dist/
+
 # Course writeup stays local
 writeup/

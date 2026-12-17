@@ -9,6 +9,7 @@ import numpy as np
 
 from tutor import config
 from tutor.chunk import chunk_document
+from tutor.manual import manual_rows
 from tutor.parse import load_manifest, passages_for
 
 
@@ -21,7 +22,8 @@ def _model():
 def build(strategy: str = "A") -> int:
     strategy = strategy.upper()
     grouped: OrderedDict[str, list[dict]] = OrderedDict()
-    for row in load_manifest():
+    rows = list(load_manifest()) + manual_rows()
+    for row in rows:
         passages = passages_for(row)
         if passages:
             grouped[row["key"]] = passages

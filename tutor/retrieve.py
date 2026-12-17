@@ -1,17 +1,23 @@
 """Top-k cosine retrieval, plus an optional BM25 hybrid.
 
 Vectors are stored already normalized, so cosine similarity is a dot product.
+The handout and the deck often contain the same slide text. Those copies would
+otherwise take two of the five slots, so a later copy of a kept passage is dropped
+and the list is filled from further down.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from difflib import SequenceMatcher
 from functools import lru_cache
 
 import numpy as np
 
 from tutor import config
+
+_WS = re.compile(r"\s+")
 
 
 class Index:
@@ -33,11 +39,11 @@ class Index:
         if len(self.chunks) != len(self.vectors):
             raise SystemExit(f"Index {folder} is inconsistent. Rebuild it.")
 
-    def search(self, query: str, k: int, hybrid: bool = False) -> list[dict]:
+    def search(self, query: str, k: int, hybrid: bool = False, dedup: bool = True) -> list[dict]:
         if hybrid:
-            return self._hybrid(query, k)
+            return self._hybrid(query, k, dedup=dedup)
         scores = self._dense_scores(query)
-        return self._pack(scores, k)
+        return self._pack(scores, k, dedup=dedup)
 
     def _dense_scores(self, query: str) -> np.ndarray:
         prefix = config.BGE_QUERY_PREFIX if "bge" in self.model_name.lower() else ""
@@ -54,7 +60,7 @@ class Index:
         scores = tokenized.get_scores(_tokens(query))
         return np.asarray(scores, dtype=np.float32)
 
-    def _hybrid(self, query: str, k: int) -> list[dict]:
+    def _hybrid(self, query: str, k: int, dedup: bool = True) -> list[dict]:
         """Reciprocal rank fusion of the dense list and the BM25 list."""
         dense_order = np.argsort(-self._dense_scores(query))
         bm25_order = np.argsort(-self._bm25_scores(query))
@@ -64,16 +70,22 @@ class Index:
             fused[idx] += 1.0 / (rrf_k + rank + 1)
         for rank, idx in enumerate(bm25_order[: max(k * 5, 20)]):
             fused[idx] += 1.0 / (rrf_k + rank + 1)
-        return self._pack(fused, k)
+        return self._pack(fused, k, dedup=dedup)
 
-    def _pack(self, scores: np.ndarray, k: int) -> list[dict]:
+    def _pack(self, scores: np.ndarray, k: int, dedup: bool = True) -> list[dict]:
         k = min(k, len(self.chunks))
-        order = np.argsort(-scores)[:k]
+        # Wider than k so a dropped duplicate can be replaced by the next passage.
+        pool = min(len(self.chunks), max(k * 3, 15) if dedup else k)
+        order = np.argsort(-scores)[:pool]
         hits = []
         for idx in order:
             chunk = dict(self.chunks[int(idx)])
             chunk["score"] = float(scores[int(idx)])
+            if dedup and any(same_passage(chunk["text"], kept["text"]) for kept in hits):
+                continue
             hits.append(chunk)
+            if len(hits) >= k:
+                break
         return hits
 
 
@@ -91,6 +103,27 @@ def _encoder(model_name: str):
 def _tokens(text: str) -> list[str]:
     # Split "BM25:" and "TF-IDF" into bm25, tf, idf. A raw split keeps the colon.
     return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def _norm_passage(text: str) -> str:
+    return _WS.sub(" ", text).strip().lower()
+
+
+def same_passage(left: str, right: str) -> bool:
+    """True when two chunks are the same slide, including a handout copy of a deck page.
+
+    A short string contained in a long page is not enough. The shorter text has to
+    be most of the longer one, or the two openings have to match closely. That is
+    the same test the page collapser uses for animation builds.
+    """
+    a = _norm_passage(left)
+    b = _norm_passage(right)
+    if len(a) < 40 or len(b) < 40:
+        return False
+    shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+    if shorter in longer and len(shorter) >= 0.8 * len(longer):
+        return True
+    return SequenceMatcher(None, a[:1200], b[:1200]).ratio() >= 0.92
 
 
 @lru_cache(maxsize=2)

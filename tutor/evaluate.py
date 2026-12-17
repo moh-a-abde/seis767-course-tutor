@@ -6,7 +6,8 @@ whose document name contains gold_doc and whose page range overlaps gold_pages.
 When gold_pages is empty, the document name is enough (assignment text, a page).
 
 Out-of-scope questions are not part of Recall or MRR. They check refusal:
-the answer should say it is not in the course notes.
+the answer should say it is not in the course notes. Scope "near" is the
+same check for questions that sound like the course but are not in it.
 """
 
 from __future__ import annotations
@@ -58,6 +59,10 @@ def summarize(rows: list[dict], ks: tuple[int, ...] = (1, 3, 5)) -> dict:
     if refused:
         summary["refusal"] = sum(REFUSAL in (r["answer"] or "").lower() for r in refused) / len(refused)
         summary["refusal_n"] = len(refused)
+    near = [r for r in rows if r["scope"] == "near" and r.get("answer")]
+    if near:
+        summary["near_refusal"] = sum(REFUSAL in (r["answer"] or "").lower() for r in near) / len(near)
+        summary["near_n"] = len(near)
     return summary
 
 
@@ -90,9 +95,7 @@ def run(strategy: str = "A", answers: bool = False, baseline: bool = False, hybr
 
         for row, question in zip(rows, questions):
             chunks = index.search(question["question"], k=k, hybrid=hybrid)
-            if answers and row["scope"] == "in":
-                row["answer"] = answer(question["question"], chunks)
-            elif answers and row["scope"] == "out":
+            if answers and row["scope"] in {"in", "out", "near"}:
                 row["answer"] = answer(question["question"], chunks)
             if baseline:
                 row["baseline"] = complete(

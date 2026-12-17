@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 
 CACHE_DIR = ROOT / "data" / "cache"
+MANUAL_DIR = ROOT / "data" / "manual"
 FILES_DIR = CACHE_DIR / "files"
 TEXT_DIR = CACHE_DIR / "text"
 MANIFEST_PATH = CACHE_DIR / "manifest.jsonl"

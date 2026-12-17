@@ -170,3 +170,34 @@ questions:
     gold_doc: ""
     gold_pages: []
     reference: Not in the course notes.
+
+  # Near misses: they use course words, and the phrase is not in the index.
+  # Checked with a scan of data/index/A/chunks.jsonl on 2026-12-16.
+  # LoRA, BLEU, ROUGE, RLHF, and HyDE are in the lectures, so they are not in this list.
+  - id: q25
+    scope: near
+    question: What is GraphRAG, and how does the lecture say it differs from retrieving vectors?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q26
+    scope: near
+    question: What does RAGAS measure, according to the lecture on evaluating a RAG system?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q27
+    scope: near
+    question: What embedding size does the lecture give for BAAI/bge-small-en-v1.5?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.
+
+  - id: q28
+    scope: near
+    question: What is Constitutional AI, and how does the lecture contrast it with RLHF?
+    gold_doc: ""
+    gold_pages: []
+    reference: Not in the course notes.

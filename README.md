@@ -10,7 +10,10 @@ Nothing in the crawl reads files you already have on disk. Another student can r
 cd "Final Project"
 uv sync
 cp env.template .env   # if you do not already have one
+cd web && npm install && npm run build && cd ..   # builds the chat page once
 ```
+
+The chat page needs Node 20 or newer to build. The built files land in `web/dist/` (gitignored) and are served by the Python server.
 
 `.env` needs:
 
@@ -29,14 +32,24 @@ uv run tutor index           # strategy A: one chunk per page
 uv run tutor index --strategy B
 uv run tutor ask "What is RAG?"
 uv run tutor ask "What is RAG?" --no-llm
-uv run tutor chat            # opens a local chat page
+uv run tutor chat            # serves the chat page at http://127.0.0.1:8000
 uv run tutor eval            # Recall@k and MRR on eval/questions.yaml
 uv run tutor eval --answers  # also ask Claude and save the replies
 ```
 
 `ingest` again skips files it already downloaded. `ingest --refresh` starts over.
 
-In the chat, a question about a due date also calls Canvas live, because a deadline can change after the crawl. `quiz me` asks one question from a handout page and grades the answer against that page.
+## Chat
+
+`tutor chat` starts a FastAPI server (`tutor/server.py`) that serves the React page in `web/` and its API. `--port` changes the port and `--no-browser` skips opening a tab.
+
+- `POST /api/chat` streams server-sent events: `status`, then `sources` (the five passages), `live` if Canvas was checked, one `token` per piece of the answer, and `done` or `error`.
+- `POST /api/quiz` and `POST /api/quiz/grade` run quiz mode.
+- `GET /api/health` reports the passage count and the model.
+
+On the page, a citation like `[S1]` is a button that scrolls to that passage. Cited passages are outlined, the rest are dimmed, and an answer that starts with "Not in the course notes." is marked as a refusal. A question about a due date also calls Canvas live, because a deadline can change after the crawl, and the page shows a green "Checked Canvas live" card. The Quiz tab asks one question from a handout page, grades the answer against that page, and keeps a list of missed topics in the browser.
+
+To work on the page with hot reload, run `uv run tutor chat --no-browser` in one terminal and `cd web && npm run dev` in another. Vite proxies `/api` to port 8000.
 
 ## What gets indexed
 
@@ -45,6 +58,10 @@ Module files (pdf, notebook, markdown, text, docx, pptx), Canvas pages, assignme
 The Files tab is hidden from students in this course, so the crawl goes through modules. Items report `Published: No` to a student token even when you can open them, so the crawl does not filter on that flag.
 
 Quiz questions are not indexed. External links (Colab, articles) are stored as the title and the URL only.
+
+A file in `data/manual/` (pdf, md, txt, docx, pptx) is indexed on the next `tutor index` with the module name "Added by hand." Pictures are skipped. A diagram needs a text layer, or a `.txt` caption beside it.
+
+The top five chunks drop a later copy of a passage already in the list, so a handout page and the same deck slide do not both take a slot.
 
 ## Eval
 

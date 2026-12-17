@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 
 from tutor import config
 
@@ -83,6 +84,16 @@ class ModelError(RuntimeError):
     """The answer model refused the call. The chunks are still usable."""
 
 
+def _model_error(exc: Exception) -> ModelError:
+    text = str(exc)
+    if "credit balance" in text.lower():
+        return ModelError(
+            "Anthropic rejected the call because the account credit balance is too low. "
+            "The retrieved chunks are below. Add credits at console.anthropic.com and ask again."
+        )
+    return ModelError(f"Anthropic rejected the call: {text[:300]}")
+
+
 def complete(system: str, user: str, max_tokens: int = 700) -> str:
     import anthropic
 
@@ -94,19 +105,43 @@ def complete(system: str, user: str, max_tokens: int = 700) -> str:
             messages=[{"role": "user", "content": user}],
         )
     except anthropic.BadRequestError as exc:
-        text = str(exc)
-        if "credit balance" in text.lower():
-            raise ModelError(
-                "Anthropic rejected the call because the account credit balance is too low. "
-                "The retrieved chunks are below. Add credits at console.anthropic.com and ask again."
-            ) from exc
-        raise ModelError(f"Anthropic rejected the call: {text[:300]}") from exc
+        raise _model_error(exc) from exc
     parts = []
     for block in response.content:
         text = getattr(block, "text", None)
         if text:
             parts.append(text)
     return "\n".join(parts).strip()
+
+
+def stream(system: str, user: str, max_tokens: int = 700) -> Iterator[str]:
+    import anthropic
+
+    try:
+        with _client().messages.stream(
+            model=config.LLM_MODEL,
+            max_tokens=max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": user}],
+        ) as response:
+            yield from response.text_stream
+    except anthropic.BadRequestError as exc:
+        raise _model_error(exc) from exc
+
+
+def _answer_prompt(
+    question: str,
+    chunks: list[dict],
+    history: list[dict] | None = None,
+    extra: str = "",
+) -> str:
+    return (
+        _history_text(history)
+        + f"Question: {question}\n\n"
+        + (f"Live lookup:\n{extra}\n\n" if extra else "")
+        + "Sources:\n"
+        + (_source_block(chunks) if chunks else "(no retrieved chunks)")
+    )
 
 
 def answer(
@@ -117,14 +152,19 @@ def answer(
 ) -> str:
     if not chunks and not extra:
         return "Not in the course notes."
-    user = (
-        _history_text(history)
-        + f"Question: {question}\n\n"
-        + (f"Live lookup:\n{extra}\n\n" if extra else "")
-        + "Sources:\n"
-        + (_source_block(chunks) if chunks else "(no retrieved chunks)")
-    )
-    return complete(SYSTEM, user)
+    return complete(SYSTEM, _answer_prompt(question, chunks, history, extra))
+
+
+def stream_answer(
+    question: str,
+    chunks: list[dict],
+    history: list[dict] | None = None,
+    extra: str = "",
+) -> Iterator[str]:
+    if not chunks and not extra:
+        yield "Not in the course notes."
+        return
+    yield from stream(SYSTEM, _answer_prompt(question, chunks, history, extra))
 
 
 def quiz_question(chunk: dict) -> str:

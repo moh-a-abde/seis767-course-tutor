@@ -54,10 +54,21 @@ def _cmd_find(args: argparse.Namespace) -> None:
         print("No chunk contains that phrase.")
 
 
-def _cmd_chat(_args: argparse.Namespace) -> None:
-    from tutor.app import main as chat_main
+def _cmd_chat(args: argparse.Namespace) -> None:
+    import threading
+    import webbrowser
 
-    chat_main()
+    import uvicorn
+
+    from tutor.server import DIST_DIR
+
+    if not DIST_DIR.exists():
+        print("The chat page is not built. Run: cd web && npm install && npm run build")
+    url = f"http://127.0.0.1:{args.port}"
+    if not args.no_browser:
+        threading.Timer(4.0, webbrowser.open, args=(url,)).start()
+    print(f"Course tutor at {url}")
+    uvicorn.run("tutor.server:app", host="127.0.0.1", port=args.port, log_level="warning")
 
 
 def _cmd_eval(args: argparse.Namespace) -> None:
@@ -98,7 +109,9 @@ def main() -> None:
     find.add_argument("--limit", type=int, default=15)
     find.set_defaults(func=_cmd_find)
 
-    chat = sub.add_parser("chat", help="Open the chat window.")
+    chat = sub.add_parser("chat", help="Serve the chat page and its API.")
+    chat.add_argument("--port", type=int, default=8000)
+    chat.add_argument("--no-browser", action="store_true", help="Do not open a browser tab.")
     chat.set_defaults(func=_cmd_chat)
 
     evaluate = sub.add_parser("eval", help="Score retrieval on eval/questions.yaml.")
